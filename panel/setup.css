@@ -1,0 +1,94 @@
+.start-screen {
+  min-height: 100svh;
+  padding: 28px 14px;
+  align-items: center;
+  overflow: auto;
+}
+.start-screen form {
+  position: relative;
+  width: min(456px, 100%);
+  border-radius: 28px;
+  padding: 36px 40px;
+}
+.start-screen .brand {
+  margin-bottom: 26px;
+}
+.start-screen h1 {
+  margin: 0 0 6px;
+}
+.start-screen label {
+  display: grid;
+  gap: 5px;
+  margin: 15px 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.start-screen label input {
+  margin: 0;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  font-weight: 400;
+}
+.start-screen input[type='file'] {
+  white-space: normal;
+  overflow: hidden;
+}
+.start-screen .bar button {
+  width: auto;
+  margin: 0;
+  padding: 10px 0;
+}
+.start-screen .bar {
+  flex-wrap: wrap;
+}
+.start-screen .primary,
+.start-screen .github {
+  width: 100%;
+  min-height: 46px;
+  margin: 14px 0;
+}
+.start-screen small {
+  display: block;
+  color: #5e7188;
+}
+.first-hop {
+  margin-top: 18px;
+}
+.start-screen form label {
+  border: 0;
+  padding: 0;
+}
+.start-screen form button.primary {
+  background: #086ad7;
+  color: white;
+}
+.start-screen form button.primary:hover {
+  background: #005abc;
+}
+.first-hop p,
+.prefs p {
+  margin: 12px 0;
+  max-width: 63ch;
+  color: #536880;
+  line-height: 1.8;
+}
+.prefs button {
+  margin-top: 16px;
+}
+#prefs .warn {
+  margin: 14px 0;
+}
+.start-screen button:disabled,
+#prefs button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-width: 540px) {
+  .start-screen form {
+    padding: 26px 22px;
+  }
+  .start-screen h1 {
+    font-size: 24px;
+  }
+}

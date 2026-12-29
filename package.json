@@ -1,0 +1,24 @@
+{
+  "name": "memory-hub",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node host.mjs",
+    "test": "node --test",
+    "stdio": "node stdio.mjs",
+    "pack:windows": "node tools/pack-windows.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "express": "5.3.0",
+    "ipaddr.js": "2.2.0",
+    "jose": "6.3.1",
+    "lucide-static": "1.96.0"
+  },
+  "license": "MIT",
+  "description": "中文多智能体协作台与独立 MCP 服务",
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

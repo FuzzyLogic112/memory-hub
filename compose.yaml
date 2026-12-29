@@ -1,0 +1,20 @@
+services:
+  hub:
+    build: .
+    ports:
+      - "127.0.0.1:8789:8789"
+    volumes:
+      - hub-data:/data
+    environment:
+      - HUB_PUBLIC_URL
+      - HUB_SETUP_CODE
+      - HUB_BACKUP_REPO
+      - HUB_BACKUP_TOKEN
+      - HUB_BACKUP_PASSWORD
+      - GITHUB_CLIENT_ID
+      - GITHUB_CLIENT_SECRET
+      - HUB_OWNER_ID
+      - HUB_HOOK_SECRET
+    restart: unless-stopped
+volumes:
+  hub-data:
