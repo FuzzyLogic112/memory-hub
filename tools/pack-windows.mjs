@@ -35,7 +35,7 @@ const stage = join(temp, name)
 for (const d of ['panel', 'runtime'])
   mkdirSync(join(stage, d), { recursive: true })
 const service =
-  'agents auth backup clients connections connectivity dispatch duo github host live management oauth panel server stdio storage'
+  'agents auth backup capabilities clients connections connectivity dispatch duo github host live management oauth panel server stdio storage'
     .split(' ')
     .map((n) => n + '.mjs')
 const ui =

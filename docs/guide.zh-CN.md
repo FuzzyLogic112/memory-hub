@@ -14,17 +14,17 @@
 
 默认入口为 [http://127.0.0.1:8789](http://127.0.0.1:8789)。请按这个地址打开，服务会核对主机名。免安装版会尝试自动打开浏览器并带入初始化码。首次手动打开时，输入当前启动窗口显示的初始化码。完成初始化后该码失效。关闭启动窗口即可停止免安装版。Docker 可用 `docker compose stop` 停止，保留数据卷。
 
-下载后在 PowerShell 用 `Get-FileHash .\MemoryHub-5.0.0-win-x64.zip -Algorithm SHA256` 和 Release 附带的 SHA256SUMS.txt 核对。升级前先备份。请勿把运行过的目录打包分享。
+下载后在 PowerShell 用 `Get-FileHash .\MemoryHub-5.1.0-win-x64.zip -Algorithm SHA256` 和 Release 附带的 SHA256SUMS.txt 核对。升级前先备份。请勿把运行过的目录打包分享。
 
 ## 逐步部署
 
 ### Windows 免安装版
 
-1. 从 [v5.0.0 发布页](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.0.0) 下载 ZIP 和 SHA256SUMS.txt，放在同一目录。打开该目录的 PowerShell，执行以下命令。结果应为 True，否则停止并重新下载。
+1. 从 [v5.1.0 发布页](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.1.0) 下载 ZIP 和 SHA256SUMS.txt，放在同一目录。打开该目录的 PowerShell，执行以下命令。结果应为 True，否则停止并重新下载。
 
 ```powershell
 $expected = ((Get-Content .\SHA256SUMS.txt -Raw) -split '\s+')[0]
-(Get-FileHash .\MemoryHub-5.0.0-win-x64.zip -Algorithm SHA256).Hash -eq $expected
+(Get-FileHash .\MemoryHub-5.1.0-win-x64.zip -Algorithm SHA256).Hash -eq $expected
 ```
 
 2. 完整解压，双击 Start.cmd。首次启动若未自动打开网页，访问 http://127.0.0.1:8789，填写当前窗口的初始化码。保留启动窗口。

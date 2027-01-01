@@ -7,7 +7,7 @@ import {
   CallToolRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { identity } from './agents.mjs'
-import { duoTools } from './duo.mjs'
+import { duoTools, routeTools } from './duo.mjs'
 import { liveTools } from './live.mjs'
 
 function tool(name, description, ...required) {
@@ -54,15 +54,17 @@ function operations(root, defaultSource, audit, defaultLive, manager) {
     live = defaultLive
   const managed = root.projects?.filter((g) => g.managed)
   const catalog = managed?.length
-    ? [...tools, ...liveTools, ...duoTools].filter(
+    ? [...tools, ...liveTools, ...duoTools, ...routeTools].filter(
         (t) =>
-          tools.includes(t) ||
-          t.name === 'hub_get_workspace' ||
-          managed.some(
-            (g) =>
-              g.mode === 'work' ||
-              (g.mode === 'review' && t.name === 'hub_submit_report'),
-          ),
+          routeTools.includes(t)
+            ? managed.some((g) => g.routing)
+            : tools.includes(t) ||
+              t.name === 'hub_get_workspace' ||
+              managed.some(
+                (g) =>
+                  g.mode === 'work' ||
+                  (g.mode === 'review' && t.name === 'hub_submit_report'),
+              ),
       )
     : grant.reporting && live
       ? [...tools, ...liveTools, ...(grant.collaborate ? duoTools : [])]
@@ -143,7 +145,9 @@ function operations(root, defaultSource, audit, defaultLive, manager) {
       let result
       if (
         (grant.managed || grant.collaborate) &&
-        (liveTools.includes(spec) || duoTools.includes(spec))
+        (liveTools.includes(spec) ||
+          duoTools.includes(spec) ||
+          routeTools.includes(spec))
       )
         result = await live.duo.call(params.name, grant, args)
       else if (liveTools.includes(spec))
@@ -230,7 +234,7 @@ function operations(root, defaultSource, audit, defaultLive, manager) {
 function service(...args) {
   const { list, call } = operations(...args)
   const server = new Server(
-    { name: 'agent-memory-hub', version: '5.0.0' },
+    { name: 'agent-memory-hub', version: '5.1.0' },
     { capabilities: { tools: {} } },
   )
   server.setRequestHandler(ListToolsRequestSchema, list)

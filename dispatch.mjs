@@ -1,6 +1,12 @@
 // Project-local projection over the journal in reverse commit order.
 // Pre-v4 acknowledgements have no assignee and never change ownership.
-export function dispatch(tasks, records, workers, now = Date.now()) {
+export function dispatch(
+  tasks,
+  records,
+  workers,
+  now = Date.now(),
+  isRoutable = () => true,
+) {
   const pending = [],
     alerts = [],
     stale = []
@@ -56,7 +62,8 @@ export function dispatch(tasks, records, workers, now = Date.now()) {
         !recent.has(h) ||
         (h.transfer && replaced) ||
         (h.agent !== 'admin' && !active.has(h.agent)) ||
-        !active.has(h.recipient)
+        !active.has(h.recipient) ||
+        (h.required_capabilities && !isRoutable(h))
       if (h.transfer) replaced = true
       if (settled.has(h.id)) continue
       if (outdated) {

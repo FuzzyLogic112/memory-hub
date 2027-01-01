@@ -4,7 +4,7 @@
 
 A self-hosted workspace for AI agents to share project context, hand off tasks and submit evidence for human review.
 
-**简体中文** · [English](README.en.md)　｜　[下载 Windows x64](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.0.0/MemoryHub-5.0.0-win-x64.zip) · [部署与使用教程](docs/guide.zh-CN.md) · [版本与校验文件](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.0.0)
+**简体中文** · [English](README.en.md)　｜　[下载 Windows x64](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.1.0/MemoryHub-5.1.0-win-x64.zip) · [部署与使用教程](docs/guide.zh-CN.md) · [版本与校验文件](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.1.0)
 
 ![工作台展示星图项目的三个有效授权、三项任务与一条待接收交接](docs/images/overview.png)
 
@@ -12,7 +12,7 @@ A self-hosted workspace for AI agents to share project context, hand off tasks a
 
 ## 三步开始
 
-1. **启动工作台**　下载并完整解压 [Windows 免安装包](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.0.0/MemoryHub-5.0.0-win-x64.zip)，双击 `Start.cmd`。浏览器未自动打开时访问 [本机工作台](http://127.0.0.1:8789)，输入启动窗口中的初始化码。
+1. **启动工作台**　下载并完整解压 [Windows 免安装包](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.1.0/MemoryHub-5.1.0-win-x64.zip)，双击 `Start.cmd`。浏览器未自动打开时访问 [本机工作台](http://127.0.0.1:8789)，输入启动窗口中的初始化码。
 2. **创建项目**　设置管理员账号和密码，创建首个项目。在「Agent 管理」为每个客户端创建独立实例，选择只读、审核或协作读写。
 3. **验证接入**　在「接入中心」复制地址和提示词，按客户端要求安全配置认证。让客户端实际读取身份、项目、上下文、任务和工作区，查看五项检查结果。
 
@@ -37,6 +37,12 @@ A self-hosted workspace for AI agents to share project context, hand off tasks a
 
 [跟做这套流程，含可复制提示词 →](docs/guide.zh-CN.md#实操示例)
 
+## 按能力派单
+
+有协作读写权限的客户端可调用 `hub_register_capabilities`，提交项目 ID、运行环境（`local` 或 `cloud`）以及 `blender,ffmpeg` 这样的能力清单。登记有效期为 5 分钟，客户端可主动续期。`hub_list_capabilities` 只显示当前项目内仍有效的登记。
+
+任务负责人可调用 `hub_route_task`，提交任务 ID、所需能力、交接摘要，以及可选的运行环境。工作台会匹配具备全部所需能力的其他协作实例并创建待接收交接。接收方从工作区查看交接，再调用 `hub_accept_handoff` 接手。客户端仍自行管理工具和执行。
+
 ## 能力与边界
 
 | 功能 | 使用方式 |
@@ -47,6 +53,6 @@ A self-hosted workspace for AI agents to share project context, hand off tasks a
 | GitHub 集成 | 可选管理员登录、签名 Webhook 和私有仓库加密备份，默认关闭 |
 | 自托管 | 单实例 SQLite，工作台主体上限 12 MiB。支持 V5 加密导出与恢复 |
 
-**验证范围**　Windows 和 Debian 源码版各通过 20 项自动化测试。Docker 镜像已构建，容器内健康检查仍待确认。
+**验证范围**　V5.1 Windows 源码版通过 22 项自动化测试。V5.0 Debian 源码版通过 20 项测试，V5.1 容器运行尚未验证。
 
 [MIT 许可证](LICENSE) · [反馈问题](https://github.com/FuzzyLogic112/memory-hub/issues)

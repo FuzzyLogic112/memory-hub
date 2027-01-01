@@ -27,7 +27,7 @@ if (
 export async function bridge(token, local, fetcher = fetch) {
   if (!/^amh_[a-f0-9]{64}$/.test(token || ''))
     throw Error('请通过凭据管理器设置 HUB_TOKEN')
-  const info = { name: 'memory-hub-stdio', version: '5.0.0' }
+  const info = { name: 'memory-hub-stdio', version: '5.1.0' }
   const upstream = new Client(info)
   const server = new Server(info, { capabilities: { tools: {} } })
   const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
