@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { workspace } from './duo.mjs'
+import { capabilityRegistry } from './capabilities.mjs'
 
 function ensure(ok, msg = '参数或权限无效') {
   if (!ok) throw Error(msg)
@@ -21,7 +22,8 @@ export function management(vault, options = {}) {
   let state = vault.state,
     queue = Promise.resolve(),
     revision = 0
-  function write(fn) {
+  const routing = capabilityRegistry()
+  function write(fn, changesAuthorization = true) {
     const job = queue.then(async () => {
       const draft = structuredClone(state)
       const result = fn(draft)
@@ -32,7 +34,7 @@ export function management(vault, options = {}) {
         throw Error('同步失败，请刷新核对后重试')
       }
       state = draft
-      revision++
+      if (changesAuthorization) revision++
       return result
     })
     queue = job.catch(() => {})
@@ -158,6 +160,7 @@ export function management(vault, options = {}) {
         permission: 'read',
         reporting: work || review,
         collaborate: work || review,
+        routing: work,
         managed: true,
         mode,
       }
@@ -185,13 +188,18 @@ export function management(vault, options = {}) {
           if (length !== p.records.length) return false
           p.records.unshift(row)
           return true
-        }),
+        }, false),
     }
-    const db = { list: () => roster(id) }
-    const duo = workspace(storage, db, {
-      ...data,
-      status: { ...data.status, tasks: [], current_tasks: [] },
-    })
+    const db = {
+      list: () => roster(id),
+      credentialEpoch: (agent) => member(agent).oauthEpoch || 0,
+    }
+    const duo = workspace(
+      storage,
+      db,
+      { ...data, status: { ...data.status, tasks: [], current_tasks: [] } },
+      routing,
+    )
     const source = async () => ({
       revision: data.revision,
       project: () => data.project,

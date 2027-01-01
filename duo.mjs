@@ -1,5 +1,10 @@
 import { dispatch, inbox } from './dispatch.mjs'
 import { randomUUID } from 'node:crypto'
+import {
+  capabilityIds,
+  matchesCapabilities,
+  workerEnvironment,
+} from './capabilities.mjs'
 
 const definitions = [
   [
@@ -54,12 +59,61 @@ export const duoTools = definitions.map(([name, description, fields]) => {
   }
 })
 
+const routeDefinitions = [
+  [
+    'hub_register_capabilities',
+    '登记本项目实例的实际能力。environment 为 local 或 cloud，capabilities 为逗号分隔的能力 ID，如 blender,ffmpeg。登记有效期 5 分钟，可重新登记续期。',
+    ['environment', 'capabilities'],
+  ],
+  [
+    'hub_list_capabilities',
+    '查看本项目仍有效的执行实例能力。登记来自实例自报。',
+    [],
+  ],
+  [
+    'hub_route_task',
+    '任务负责人按所需能力选择一位本项目执行实例，发送待接收交接。capabilities 为逗号分隔的能力 ID，可限定 environment；接收后才转移所有权。',
+    ['task_id', 'capabilities', 'summary'],
+    ['environment'],
+  ],
+]
+export const routeTools = routeDefinitions.map(
+  ([name, description, fields, optional = []]) => {
+    const required = ['project_id', ...fields]
+    return {
+      name,
+      description,
+      annotations: {
+        readOnlyHint: name === 'hub_list_capabilities',
+        destructiveHint: false,
+        openWorldHint: false,
+      },
+      inputSchema: {
+        type: 'object',
+        required,
+        additionalProperties: false,
+        properties: Object.fromEntries(
+          [...required, ...optional].map((key) => [
+            key,
+            {
+              type: 'string',
+              minLength: 1,
+              maxLength: ['capabilities', 'summary'].includes(key) ? 600 : 100,
+            },
+          ]),
+        ),
+      },
+    }
+  },
+)
+const routeNames = new Set(routeTools.map(({ name }) => name))
+
 const unsafe =
   /(?:hoc_|amh_|adm_|hoa_|hor_|gh[pousr]_|github_pat_|bearer\s|-----BEGIN|\b(?:password|api[_-]?key|token)\s*[:=]|[\x00-\x08\x0b-\x1f])/i
 function check(ok) {
   if (!ok) throw Error('Invalid collaboration operation')
 }
-export function workspace(storage, db, data) {
+export function workspace(storage, db, data, routing) {
   const project = data.status.project_id
   const members = () =>
     db
@@ -73,6 +127,28 @@ export function workspace(storage, db, data) {
           a.expires > Date.now(),
       )
       .map((a) => a.agent_id)
+  function workMembers() {
+    const reviewers = new Set(
+      db.list().filter((a) => a.mode === 'review').map((a) => a.agent_id),
+    )
+    return members().filter((id) => !reviewers.has(id))
+  }
+  function workerProfiles(workers) {
+    if (!routing) return new Map()
+    const epochs = new Map(workers.map((id) => [id, db.credentialEpoch(id)]))
+    return routing.list(project, epochs)
+  }
+  function canReceive(profiles, handoff) {
+    const entry = profiles.get(handoff.recipient)
+    return (
+      entry?.epoch === handoff.recipient_epoch &&
+      matchesCapabilities(
+        entry,
+        handoff.required_capabilities,
+        handoff.environment,
+      )
+    )
+  }
   async function view() {
     check(data.status.project_id === project)
     const journal = await storage.journal()
@@ -107,19 +183,17 @@ export function workspace(storage, db, data) {
       t.accepted = decision?.action === 'approve'
       if (t.accepted) closed.add(t.task_id)
     }
-    const reviewers = new Set(
-      db
-        .list()
-        .filter((a) => a.mode === 'review')
-        .map((a) => a.agent_id),
-    )
-    const workers = members().filter((id) => !reviewers.has(id))
+    const workers = workMembers()
+    const profiles = workerProfiles(workers)
     return {
       tasks,
       records,
       closed,
       length: journal.length,
-      queue: dispatch(tasks, records, workers),
+      profiles,
+      queue: dispatch(tasks, records, workers, Date.now(), (handoff) =>
+        canReceive(profiles, handoff),
+      ),
     }
   }
   async function change(build) {
@@ -127,7 +201,7 @@ export function workspace(storage, db, data) {
     for (let retry = 0; retry < 4; retry++) {
       const snapshot = await view()
       const row = build(snapshot)
-      if (await storage.commit(snapshot.length, row)) return row
+      if (!row.kind || (await storage.commit(snapshot.length, row))) return row
     }
     throw Error('Retry later')
   }
@@ -180,6 +254,8 @@ export function workspace(storage, db, data) {
       recipient,
       handoff_id,
       cursor,
+      capabilities,
+      environment,
     } = args
     const agent = g.agent_id
     check(
@@ -189,6 +265,23 @@ export function workspace(storage, db, data) {
         ((g.managed && g.mode === 'read' && name === 'hub_get_workspace') ||
           members().includes(agent)),
     )
+    if (routeNames.has(name)) {
+      check(routing && g.routing)
+      if (name === 'hub_register_capabilities') {
+        check(!unsafe.test(capabilities))
+        return routing.register(
+          project,
+          agent,
+          db.credentialEpoch(agent),
+          workerEnvironment(environment),
+          capabilityIds(capabilities),
+        )
+      }
+      if (name === 'hub_list_capabilities') {
+        const profiles = workerProfiles(workMembers())
+        return { agents: [...profiles.values()].map(({ profile }) => profile) }
+      }
+    }
     if (name === 'hub_get_workspace' || name === 'hub_live_status') {
       const { tasks, records, queue } = await view()
       if (task_id) check(tasks.some((t) => t.task_id === task_id))
@@ -218,7 +311,7 @@ export function workspace(storage, db, data) {
     if (g.mode === 'review') check(name === 'hub_submit_report')
     for (const text of [summary, title, evidence])
       if (text !== undefined) check(text.trim() && !unsafe.test(text))
-    return change(({ tasks, records, closed, queue }) => {
+    return change(({ tasks, records, closed, queue, profiles }) => {
       check(members().includes(agent))
       const row = base(agent)
       if (name === 'hub_create_task') {
@@ -260,6 +353,54 @@ export function workspace(storage, db, data) {
             percent: Number(percent),
             summary,
           }
+        case 'hub_route_task': {
+          check(
+            task.assignee === agent &&
+              typeof summary === 'string' &&
+              summary.length <= 600 &&
+              !unsafe.test(capabilities),
+          )
+          const required = capabilityIds(capabilities)
+          const location =
+            environment === undefined ? undefined : workerEnvironment(environment)
+          const existing = queue.pending.find(
+            (handoff) => handoff.task_id === task_id && handoff.transfer,
+          )
+          if (existing)
+            return {
+              status: 'pending',
+              handoff_id: existing.handoff_id,
+              recipient: existing.recipient,
+            }
+
+          const load = new Map()
+          for (const other of tasks)
+            if (!other.accepted)
+              load.set(other.assignee, (load.get(other.assignee) || 0) + 1)
+          for (const handoff of queue.pending)
+            if (handoff.transfer)
+              load.set(handoff.recipient, (load.get(handoff.recipient) || 0) + 1)
+          const candidates = [...profiles.keys()].filter(
+            (id) =>
+              id !== agent &&
+              matchesCapabilities(profiles.get(id), required, location),
+          )
+          candidates.sort(
+            (a, b) => (load.get(a) || 0) - (load.get(b) || 0) || a.localeCompare(b),
+          )
+          const recipient = candidates[0]
+          if (!recipient) return { status: 'waiting' }
+          return {
+            ...row,
+            kind: 'handoff',
+            recipient,
+            summary,
+            transfer: true,
+            required_capabilities: required,
+            recipient_epoch: profiles.get(recipient).epoch,
+            ...(location ? { environment: location } : {}),
+          }
+        }
         case 'hub_submit_handoff':
           check(
             recipient !== agent &&

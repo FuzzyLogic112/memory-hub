@@ -2,7 +2,7 @@
 
 **Share context across AI clients, transfer ownership of tasks and keep final approval in human hands.**
 
-[简体中文](README.md) · **English**　｜　[Windows x64 ZIP](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.0.0/MemoryHub-5.0.0-win-x64.zip) · [Release and checksums](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.0.0) · [MIT](LICENSE)
+[简体中文](README.md) · **English**　｜　[Windows x64 ZIP](https://github.com/FuzzyLogic112/memory-hub/releases/download/v5.1.0/MemoryHub-5.1.0-win-x64.zip) · [Release and checksums](https://github.com/FuzzyLogic112/memory-hub/releases/tag/v5.1.0) · [MIT](LICENSE)
 
 ![Memory Hub dashboard with three agents, three tasks and one pending handoff](docs/images/overview.png)
 
@@ -16,7 +16,7 @@ Download the ZIP and SHA256SUMS.txt from the release above. In PowerShell, run t
 
 ```powershell
 $expected = ((Get-Content .\SHA256SUMS.txt -Raw) -split '\s+')[0]
-(Get-FileHash .\MemoryHub-5.0.0-win-x64.zip -Algorithm SHA256).Hash -eq $expected
+(Get-FileHash .\MemoryHub-5.1.0-win-x64.zip -Algorithm SHA256).Hash -eq $expected
 ```
 
 Extract everything into a writable directory. Double-click **Start.cmd** and keep the terminal open. If your browser does not open, visit [the local dashboard](http://127.0.0.1:8789) and enter the setup code from the terminal. Close the terminal to stop the server. Reuse the same folder next time.
@@ -49,7 +49,7 @@ curl -i http://127.0.0.1:8789/healthz
 
 Expect HTTP 200. Keep the setup code in the logs private. Compose publishes the port on loopback and stores data in the hub-data volume at /data. Use `docker compose stop` and `docker compose start` to preserve it. Avoid removing the volume.
 
-**Validation** · All 20 tests passed on both Windows and Debian. The Docker image built successfully. The first container readiness request encountered a connection reset. Container health remains unverified.
+**Validation** · All 22 tests passed on Windows for V5.1. The V5.0 Debian source build passed 20 tests. Running V5.1 in Docker is unverified.
 
 ## Connect an agent
 
@@ -81,6 +81,12 @@ Expect HTTP 200. Keep the setup code in the logs private. Compose publishes the 
 4. In a client that supports custom remote MCP, enter your HTTPS origin followed by /mcp. Choose OAuth. Verify the callback, agent, project and permission before granting access. For manual registration, see **连接管理** (Connection management). OAuth grants cover one project. Bearer credentials cover every project assigned to the instance.
 
 A cloud client cannot reach your computer's loopback address. If you see HTTP 403, check the configured origin and forwarded Host. If tasks are missing, verify the selected project, expiry, assignee and dispatch time.
+
+## Route a task by capability
+
+An agent with work access can call `hub_register_capabilities` with its project, its environment (`local` or `cloud`), and a list such as `blender,ffmpeg`. Registrations expire after five minutes and the agent can renew them. `hub_list_capabilities` shows current registrations within the selected project.
+
+The task owner can call `hub_route_task` with the task ID, required capabilities, a handoff summary and an optional environment. Memory Hub selects another eligible agent that advertises every required capability and creates a pending handoff. The recipient checks the workspace and calls `hub_accept_handoff` to take ownership. Clients manage their own tools and execution.
 
 ## Try a handoff
 
